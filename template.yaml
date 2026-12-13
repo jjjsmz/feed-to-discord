@@ -12,7 +12,8 @@ Globals:
     Environment:
       Variables:
         FEEDS_TABLE: !Ref FeedsTable
-        DISCORD_SECRETS_ARN: !Ref DiscordSecrets
+        DISCORD_APPLICATION_ID: !Ref DiscordApplicationId
+        DISCORD_BOT_TOKEN_PARAM: !Sub "/${AWS::StackName}/discord-bot-token"
         TZ: Asia/Tokyo
     LoggingConfig:
       LogFormat: JSON
@@ -22,14 +23,9 @@ Parameters:
     Type: String
     Description: Discord application public key
     NoEcho: true
-  DiscordBotToken:
-    Type: String
-    Description: Discord bot token
-    NoEcho: true
   DiscordApplicationId:
     Type: String
     Description: Discord application ID
-    NoEcho: true
 
 Resources:
   # Lambda Layer for Node.js dependencies
@@ -44,18 +40,8 @@ Resources:
     Metadata:
       BuildMethod: nodejs24.x
 
-  # Secrets Manager for Discord credentials
-  DiscordSecrets:
-    Type: AWS::SecretsManager::Secret
-    Properties:
-      Name: !Sub "${AWS::StackName}-discord-secrets"
-      Description: "Discord bot credentials"
-      SecretString: !Sub |
-        {
-          "publicKey": "${DiscordPublicKey}",
-          "botToken": "${DiscordBotToken}",
-          "applicationId": "${DiscordApplicationId}"
-        }
+  # Discord bot token は SSM Parameter Store の SecureString (/<StackName>/discord-bot-token) に置く。
+  # CloudFormation は SecureString を作れないため、deploy ワークフローで put-parameter している。
 
   # DynamoDB table for storing RSS feed subscriptions
   FeedsTable:
@@ -126,11 +112,6 @@ Resources:
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref FeedsTable
-        - Statement:
-            - Effect: Allow
-              Action:
-                - secretsmanager:GetSecretValue
-              Resource: !Ref DiscordSecrets
 
   # Lambda function for fetching RSS feeds
   FeedFetcherFunction:
@@ -148,11 +129,6 @@ Resources:
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref FeedsTable
-        - Statement:
-            - Effect: Allow
-              Action:
-                - secretsmanager:GetSecretValue
-              Resource: !Ref DiscordSecrets
         - Statement:
             - Effect: Allow
               Action:
@@ -180,11 +156,8 @@ Resources:
         # 削除済みチャンネルの購読を掃除するため書き込みも必要
         - DynamoDBCrudPolicy:
             TableName: !Ref FeedsTable
-        - Statement:
-            - Effect: Allow
-              Action:
-                - secretsmanager:GetSecretValue
-              Resource: !Ref DiscordSecrets
+        - SSMParameterReadPolicy:
+            ParameterName: !Sub "${AWS::StackName}/discord-bot-token"
 
 Outputs:
   DiscordInteractionApi:
@@ -193,9 +166,6 @@ Outputs:
   FeedsTable:
     Description: "DynamoDB table for RSS feeds"
     Value: !Ref FeedsTable
-  DiscordSecretsArn:
-    Description: "ARN of the Discord secrets in Secrets Manager"
-    Value: !Ref DiscordSecrets
   LambdaFunctions:
     Description: "Lambda function ARNs"
     Value: !Sub |

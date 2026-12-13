@@ -2,7 +2,6 @@ import { handleListCommand } from "./handlers/list-command.mjs";
 import { handleSubscribeCommand } from "./handlers/subscribe-command.mjs";
 import { handleUnsubscribeCommand } from "./handlers/unsubscribe-command.mjs";
 import { editOriginalInteractionResponse } from "./utils/discord-api.mjs";
-import { getDiscordSecrets } from "./utils/secrets.mjs";
 
 const COMMANDS = {
   list: handleListCommand,
@@ -35,9 +34,8 @@ export const handler = async (interaction) => {
     data = { content: "An error occurred. Please try again later." };
   }
 
-  const { applicationId } = await getDiscordSecrets();
   const result = await editOriginalInteractionResponse(
-    applicationId,
+    process.env.DISCORD_APPLICATION_ID,
     interaction.token,
     data,
   );

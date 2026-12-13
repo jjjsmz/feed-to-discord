@@ -46,13 +46,21 @@ jobs:
       - name: Build
         run: sam build
 
-      # NOTE: DiscordSecrets の SecretString はテンプレート側で組み立てているため、
-      # 毎回 3 つのパラメータを渡さないと Secrets Manager の値が壊れる。
+      # CloudFormation は SecureString を作れないため、ここで直接書き込む
+      - name: Put Discord bot token to SSM
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: |
+          aws ssm put-parameter \
+            --name /rss-discord-bot/discord-bot-token \
+            --type SecureString \
+            --value "$DISCORD_BOT_TOKEN" \
+            --overwrite
+
       - name: Deploy
         env:
           S3_BUCKET: ${{ secrets.S3_BUCKET }}
           DISCORD_PUBLIC_KEY: ${{ secrets.DISCORD_PUBLIC_KEY }}
-          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DISCORD_APPLICATION_ID: ${{ secrets.DISCORD_APPLICATION_ID }}
         run: |
           sam deploy \
@@ -62,5 +70,4 @@ jobs:
             --region "$AWS_REGION" \
             --parameter-overrides \
               "DiscordPublicKey=$DISCORD_PUBLIC_KEY" \
-              "DiscordBotToken=$DISCORD_BOT_TOKEN" \
               "DiscordApplicationId=$DISCORD_APPLICATION_ID"

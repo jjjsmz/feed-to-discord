@@ -4,7 +4,7 @@ export const EVENT_BRIDGE = {
   DETAIL_TYPE: "New Feed Item",
 };
 
-// Secrets Manager
+// SSM Parameter Store
 export const CACHE_DURATION = 5 * 60 * 1000; // 5 min
 
 // DynamoDB
