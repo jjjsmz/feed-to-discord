@@ -7,7 +7,7 @@ Serverless RSS Bot for Discord using AWS Services
 - AWS Lambda
 - Amazon DynamoDB
 - Amazon EventBridge
-- AWS Secrets Manager
+- AWS Systems Manager Parameter Store
 - AWS CloudFormation
 
 ![Architecture](docs/architecture.svg)

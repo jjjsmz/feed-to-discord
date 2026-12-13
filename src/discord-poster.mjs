@@ -1,13 +1,13 @@
 import { DISCORD_ERROR_CODES } from "./constants.mjs";
 import { FeedSubscriptionService } from "./services/feed-subscription.mjs";
 import { sendChannelMessage } from "./utils/discord-api.mjs";
-import { getDiscordSecrets } from "./utils/secrets.mjs";
+import { getDiscordBotToken } from "./utils/secrets.mjs";
 
 export const handler = async (event) => {
   try {
     const { feedUrl, feedTitle, item } = event.detail;
 
-    const secrets = await getDiscordSecrets();
+    const botToken = await getDiscordBotToken();
 
     // Get all channels subscribed to this feed using the service
     const feedService = new FeedSubscriptionService();
@@ -23,7 +23,7 @@ export const handler = async (event) => {
 
     const sendPromises = subscriptions.map((subscription) =>
       postToChannel(
-        secrets.botToken,
+        botToken,
         subscription.channelId,
         message,
         feedService,
